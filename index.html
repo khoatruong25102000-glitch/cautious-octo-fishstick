@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Rain Monitor - HiveMQ</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f0f2f5; margin: 0; }
+        .card { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; width: 300px; }
+        .status { font-size: 1.5rem; font-weight: bold; margin: 1rem 0; padding: 10px; border-radius: 8px; }
+        .dry { background-color: #dcfce7; color: #166534; }
+        .rain { background-color: #fee2e2; color: #991b1b; }
+        .info { color: #666; font-size: 0.9rem; }
+        #connection-status { font-size: 0.8rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Trạng thái Mưa</h2>
+    <div id="rain-box" class="status dry">Đang kiểm tra...</div>
+    <p class="info">Giá trị Analog: <span id="val-display">0</span></p>
+    <div id="connection-status" style="color: orange;">Đang kết nối Broker...</div>
+</div>
+
+<script>
+    // --- CẤU HÌNH THÔNG SỐ HIVEMQ CỦA ANH ---
+    const broker = 'wss://e778d6d37c2c47ec9b2af71bb10108e3.s1.eu.hivemq.cloud:8884/mqtt';
+    const options = {
+        username: 'Khoa12345',
+        password: 'Khoa12345', 
+        clientId: 'WebClient_' + Math.random().toString(16).substr(2, 8)
+    };
+
+    const client = mqtt.connect(broker, options);
+    const rainBox = document.getElementById('rain-box');
+    const valDisplay = document.getElementById('val-display');
+    const connStatus = document.getElementById('connection-status');
+
+    client.on('connect', () => {
+        connStatus.innerText = "● Đã kết nối HiveMQ";
+        connStatus.style.color = "green";
+        client.subscribe('nha/cambien/mua'); // Topic phải khớp với code ESP32
+    });
+
+    client.on('message', (topic, message) => {
+        const value = parseInt(message.toString());
+        valDisplay.innerText = value;
+
+        // Giả sử: Giá trị < 3000 là có mưa (Khớp với logic ESP32)
+        if (value < 3000) {
+            rainBox.innerText = "TRỜI ĐANG MƯA!";
+            rainBox.className = "status rain";
+        } else {
+            rainBox.innerText = "TRỜI KHÔ RÁO";
+            rainBox.className = "status dry";
+        }
+    });
+
+    client.on('error', (err) => {
+        connStatus.innerText = "Lỗi kết nối!";
+        connStatus.style.color = "red";
+    });
+</script>
+
+</body>
+</html>
